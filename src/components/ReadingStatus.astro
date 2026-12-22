@@ -1,0 +1,49 @@
+---
+import { shelves, type Book } from "../library";
+interface Props {
+  book: Book;
+}
+const { book } = Astro.props;
+---
+
+<form class="status" method="post">
+  <input type="hidden" name="key" value={book.key} />
+  <select name="status" aria-label={`Reading status for ${book.title}`}>
+    {shelves.map(({ value }) => (
+      <option selected={book.status === value}>{value}</option>
+    ))}
+  </select>
+  <noscript>
+    <button>Save</button>
+  </noscript>
+</form>
+<script>
+  for (const select of document.querySelectorAll<HTMLSelectElement>(
+    ".status select",
+  )) {
+    select.addEventListener("change", () => select.form?.requestSubmit());
+  }
+</script>
+<style>
+  select {
+    width: 100%;
+    appearance: none;
+    padding-right: 2.2rem;
+    cursor: pointer;
+  }
+  form {
+    position: relative;
+  }
+  form::after {
+    content: "";
+    position: absolute;
+    top: 15px;
+    right: 14px;
+    width: 7px;
+    height: 7px;
+    border-right: 1.6px solid;
+    border-bottom: 1.6px solid;
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+</style>

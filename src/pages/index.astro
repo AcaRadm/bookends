@@ -1,0 +1,85 @@
+---
+import Layout from "../layouts/Layout.astro";
+import BookCard from "../components/BookCard.astro";
+import { addBook, library, shelves, updateStatus } from "../library";
+export const prerender = false;
+if (Astro.request.method === "POST") {
+  const form = new URLSearchParams(await Astro.request.text());
+  const save = form.has("status") ? updateStatus : addBook;
+  const ok = save(form);
+  Astro.cookies.set(
+    "notice",
+    ok ? (form.has("status") ? "status" : "added") : "error",
+    { path: "/", httpOnly: true, maxAge: 30 },
+  );
+  if (!ok) return Astro.redirect("/", 303);
+  const id = form.get("key")?.split("/").pop();
+  return Astro.redirect(form.has("status") ? "/" : `/books/${id}`, 303);
+}
+const books = library();
+const rated = books.filter((book) => book.rating);
+const average = rated.length
+  ? (
+      rated.reduce((sum, book) => sum + (book.rating ?? 0), 0) / rated.length
+    ).toFixed(1)
+  : "—";
+const groups = shelves.map((shelf) => ({
+  ...shelf,
+  items: books.filter((b) => b.status === shelf.value),
+}));
+const stats = [
+  ["Total books", books.length],
+  ["Reading", groups[0].items.length],
+  ["Finished", groups[2].items.length],
+  ["Avg. rating", average],
+];
+---
+
+<Layout title="Bookends Library">
+  <h1>Bookends Library</h1>
+  {groups.map(
+    ({ heading, items }) =>
+      items.length > 0 && (
+        <section class="shelf">
+          <h2>{heading}</h2>
+          <div class="books">
+            {items.map((book) => (
+              <BookCard book={book} />
+            ))}
+          </div>
+        </section>
+      ),
+  )}
+  {books.length > 0 && (
+    <details>
+      <summary>Reading statistics</summary>
+      <dl>
+        {stats.map(([label, count]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>{count}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  )}
+</Layout>
+<style>
+  details {
+    color: var(--muted);
+    margin-top: 2rem;
+    font-size: 0.9rem;
+  }
+  summary {
+    cursor: pointer;
+  }
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+  }
+  dd {
+    margin: 0;
+    color: var(--text);
+  }
+</style>

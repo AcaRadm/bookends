@@ -1,0 +1,170 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import ReadingStatus from "../../components/ReadingStatus.astro";
+import Cover from "../../components/Cover.astro";
+import { library, updateStatus, removeBook, rateBook } from "../../library";
+
+const key = "/works/" + Astro.params.id;
+const book = library().find((item) => item.key === key);
+if (!book) return Astro.redirect("/", 303);
+
+if (Astro.request.method === "POST") {
+  const form = new URLSearchParams(await Astro.request.text());
+  form.set("key", key);
+  let notice = "error";
+  if (form.get("action") === "remove") {
+    if (removeBook(key)) notice = "removed";
+  } else if (form.has("rating")) {
+    const rating = form.get("rating");
+    if (rateBook(key, rating)) notice = rating === "0" ? "cleared" : "rated";
+  } else if (updateStatus(form)) notice = "status";
+  Astro.cookies.set("notice", notice, {
+    path: "/",
+    httpOnly: true,
+    maxAge: 30,
+  });
+  return Astro.redirect(notice === "removed" ? "/" : Astro.url.pathname, 303);
+}
+---
+
+<Layout title={book.title}>
+  <section>
+    <div class="art">
+      <Cover book={book} large />
+    </div>
+    <div class="info">
+      <h1>{book.title}</h1>
+      <p>by {book.author}</p>
+      <ReadingStatus book={book} />
+      <details>
+        <summary>
+          Your rating {book.rating ? " · " + book.rating + "/5" : ""}
+        </summary>
+        <form class="rating" method="post">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              name="rating"
+              value={n}
+              aria-label={n + " out of 5"}
+              aria-pressed={book.rating === n}
+              class:list={{ filled: n <= (book.rating ?? 0) }}
+            >
+              ★
+            </button>
+          ))}
+          {book.rating ? (
+            <button name="rating" value="0" class="clear">
+              Clear
+            </button>
+          ) : null}
+        </form>
+      </details>
+    </div>
+  </section>
+  <button class="remove" id="remove">
+    Remove from Library
+  </button>
+  <dialog aria-labelledby="question">
+    <h2 id="question">Remove this book?</h2>
+    <p>“{book.title}” and its rating will be removed from your library.</p>
+    <form method="post">
+      <button type="button" id="cancel" autofocus>
+        Cancel
+      </button>
+      <button name="action" value="remove">
+        Remove
+      </button>
+    </form>
+  </dialog>
+</Layout>
+<script>
+  const modal = document.querySelector("dialog");
+  document
+    .querySelector("#remove")
+    ?.addEventListener("click", () => modal?.showModal());
+  document
+    .querySelector("#cancel")
+    ?.addEventListener("click", () => modal?.close());
+</script>
+<style>
+  section {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.4rem;
+    margin: 3rem 0;
+  }
+  .art {
+    width: min(230px, 100%);
+  }
+  details {
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  summary {
+    cursor: pointer;
+  }
+  p {
+    margin-bottom: 1rem;
+  }
+  .info {
+    flex: 1 1 19rem;
+    min-width: 0;
+  }
+  h1 {
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    margin-bottom: 0.8rem;
+  }
+  .rating,
+  dialog form {
+    display: flex;
+    align-items: center;
+  }
+  .rating button,
+  .remove {
+    background: none;
+    padding: 0;
+    color: var(--muted);
+  }
+  .rating button:not(.clear) {
+    font-size: 1.8rem;
+    width: 2.2rem;
+  }
+  .rating .filled,
+  .rating button:hover {
+    color: var(--gold);
+  }
+  .clear {
+    margin-left: 1rem;
+  }
+  .remove {
+    background: #ff7979;
+    color: #280909;
+    padding: 0.65rem 0.95rem;
+  }
+  dialog {
+    width: min(92%, 420px);
+    padding: 2rem;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: #07110fb0;
+  }
+  dialog form {
+    gap: 0.7rem;
+    justify-content: end;
+    margin-top: 1.5rem;
+  }
+  dialog button {
+    background: #a93332;
+    color: white;
+  }
+  #cancel {
+    background: var(--soft);
+    color: var(--text);
+  }
+</style>

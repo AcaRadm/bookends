@@ -1,0 +1,143 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+export const prerender = false;
+
+import BookCard from "../components/BookCard.astro";
+import { library } from "../library";
+const saved = new Set(library().map((book) => book.key));
+type Book = {
+  key: string;
+  cover_i?: number;
+  title: string;
+  author_name?: string[];
+  first_publish_year?: number;
+};
+
+const title = "Add New Book";
+const query = Astro.url.searchParams.get("q")?.trim() ?? "";
+let books: Book[] = [];
+let failed = false;
+
+if (query) {
+  const url = new URL("https://openlibrary.org/search.json");
+  url.searchParams.set("q", query);
+  url.searchParams.set("limit", "10");
+  url.searchParams.set(
+    "fields",
+    "key,cover_i,title,author_name,first_publish_year",
+  );
+
+  try {
+    const response = await fetch(url, {
+      headers: { "User-Agent": "BookendsLibrary/1.0" },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw new Error(`Open Library: ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data.docs)) throw new Error("Missing search results");
+    books = data.docs;
+  } catch (error) {
+    console.error("Book search failed", error);
+    failed = true;
+  }
+}
+---
+
+<Layout title={title}>
+  <div class="search">
+    <h1>{title}</h1>
+    <form method="get">
+      <label for="search">
+        To add a book to your library, search for it below.
+      </label>
+      <input
+        type="search"
+        id="search"
+        name="q"
+        value={query}
+        placeholder="Search for a book"
+        required
+      />
+      <button type="submit">Search</button>
+    </form>
+
+    {failed && (
+      <p role="alert">Could not reach Open Library. Please try again.</p>
+    )}
+    {query && !failed && books.length === 0 && (
+      <p>No books found. Try another title.</p>
+    )}
+  </div>
+  <div
+    class="books"
+    id="loading"
+    hidden
+    role="status"
+    aria-label="Searching for books"
+  >
+    {Array.from({ length: 6 }, () => (
+      <div class="skeleton"></div>
+    ))}
+  </div>
+  <section class="books" id="results">
+    {books.map((book) => (
+      <BookCard
+        action
+        saved={saved.has(book.key)}
+        book={{
+          key: book.key,
+          title: book.title,
+          author: book.author_name?.join(", ") || "Unknown author",
+          year: String(book.first_publish_year ?? ""),
+          cover: String(book.cover_i ?? ""),
+        }}
+      />
+    ))}
+  </section>
+</Layout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>(".search form");
+  const button = form?.querySelector("button");
+  form?.addEventListener("submit", () => {
+    if (button) button.disabled = true;
+    document.querySelector("#loading")?.removeAttribute("hidden");
+    document.querySelector("#results")?.setAttribute("hidden", "");
+  });
+</script>
+<style>
+  .search {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+  form {
+    display: grid;
+    gap: 0.65rem;
+    max-width: 19rem;
+    margin: 1rem auto;
+  }
+  label {
+    font-size: 0.88rem;
+  }
+  input {
+    min-width: 0;
+    font-size: 1.3rem;
+    border: 0;
+    border-bottom: 2px solid var(--accent);
+  }
+  [hidden] {
+    display: none;
+  }
+  .skeleton {
+    height: 390px;
+    border-radius: 5px;
+    animation: pulse 0.8s infinite alternate;
+    background:
+      linear-gradient(var(--line), var(--line)) 20px 20px/60% 230px,
+      linear-gradient(var(--line), var(--line)) 20px 270px/75% 24px,
+      linear-gradient(var(--line), var(--line)) 20px 315px/50% 14px,
+      var(--card);
+    background-repeat: no-repeat;
+  }
+</style>

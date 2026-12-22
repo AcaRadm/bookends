@@ -1,0 +1,56 @@
+---
+import ReadingStatus from "./ReadingStatus.astro";
+import Cover from "./Cover.astro";
+import type { Book } from "../library";
+interface Props {
+  book: Book;
+  action?: boolean;
+  saved?: boolean;
+}
+const { book, action, saved } = Astro.props;
+const href = "/books/" + book.key.split("/").pop();
+---
+
+<article>
+  {!action && <ReadingStatus book={book} />}
+  <Cover book={book} />
+  <div class="copy">
+    <h3>{book.title}</h3>
+    <p>by {book.author}</p>
+    {action && !saved ? (
+      <form method="post" action="/">
+        {Object.entries(book).map(([name, value]) => (
+          <input type="hidden" name={name} value={value} />
+        ))}
+        <button>Add to Library</button>
+      </form>
+    ) : (
+      <a class="button" href={href}>
+        View Book
+      </a>
+    )}
+  </div>
+</article>
+<style>
+  article {
+    padding: 1.3rem;
+    background: var(--card);
+    border-radius: 5px;
+    min-width: 0;
+  }
+  :global(.shelf) article {
+    background: var(--bg);
+  }
+  h3 {
+    font-size: 1.4rem;
+    line-height: 1.15;
+    margin-top: 1rem;
+  }
+  p {
+    font-size: 0.86rem;
+    margin: 0.5rem 0 1rem;
+  }
+  article :global(.status) {
+    margin-bottom: 1rem;
+  }
+</style>

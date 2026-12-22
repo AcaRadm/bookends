@@ -1,0 +1,66 @@
+---
+import type { Book } from "../library";
+interface Props {
+  book: Book;
+  large?: boolean;
+}
+const { book, large } = Astro.props;
+---
+
+<div class:list={["cover", { large }]}>
+  {book.cover && (
+    <img
+      loading={large ? "eager" : "lazy"}
+      src={`https://covers.openlibrary.org/b/id/${book.cover}-${large ? "L" : "M"}.jpg?default=false`}
+      alt=""
+    />
+  )}
+  <span>{book.title}</span>
+</div>
+<script>
+  for (const image of document.querySelectorAll<HTMLImageElement>(
+    ".cover img",
+  )) {
+    const ready = () =>
+      image.naturalWidth ? image.classList.add("ready") : image.remove();
+    image.addEventListener("load", ready);
+    image.addEventListener("error", ready);
+    if (image.complete) ready();
+  }
+</script>
+<style>
+  .cover {
+    width: fit-content;
+    max-width: 100%;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+    height: 240px;
+    object-fit: contain;
+    object-position: left center;
+  }
+  .large img {
+    width: 230px;
+    height: auto;
+  }
+  span {
+    display: grid;
+    place-items: center;
+    background: var(--soft);
+    padding: 1rem;
+    width: min(150px, 100%);
+    height: 230px;
+    text-align: center;
+  }
+  img + span {
+    display: none;
+  }
+  .cover:has(img:not(.ready)) {
+    background: var(--soft);
+  }
+  img:not(.ready) {
+    animation: pulse 1s infinite alternate;
+    background: var(--line);
+  }
+</style>
