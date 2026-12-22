@@ -52,3 +52,9 @@ This is a single-user application. Anyone who can reach the server can modify th
 ## Credits
 
 Based on [Module 16 of Astro Full Course](https://www.youtube.com/watch?v=ZhiXHLk7n8Q). This implementation uses Node SQLite and adds ratings, statistics, theme switching, loading placeholders, notifications and a confirmation dialog.
+
+## Netlify demo branch
+
+Netlify uses the build command in `netlify.toml`. The demo loads five sample books and stores changes in a separate Astro session for each browser using Netlify Blobs. Sessions have a 24-hour TTL and support up to 100 books. Clearing the session cookie starts a new demo. The local SQLite file is never deployed.
+
+The standard Node build continues to use SQLite. Run `npm run test:sessions` to exercise the demo storage logic with the local Node session driver.

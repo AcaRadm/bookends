@@ -1,7 +1,8 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import BookCard from "../components/BookCard.astro";
-import { addBook, library, shelves, updateStatus } from "../library";
+import { store } from "bookends-store";
+const { addBook, library, shelves, updateStatus } = await store(Astro.session);
 export const prerender = false;
 if (Astro.request.method === "POST") {
   const form = new URLSearchParams(await Astro.request.text());

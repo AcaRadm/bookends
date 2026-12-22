@@ -2,7 +2,8 @@
 import Layout from "../../layouts/Layout.astro";
 import ReadingStatus from "../../components/ReadingStatus.astro";
 import Cover from "../../components/Cover.astro";
-import { library, updateStatus, removeBook, rateBook } from "../../library";
+import { store } from "bookends-store";
+const { library, updateStatus, removeBook, rateBook } = await store(Astro.session);
 
 const key = "/works/" + Astro.params.id;
 const book = library().find((item) => item.key === key);

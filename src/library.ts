@@ -14,12 +14,8 @@ db.exec(
   "CREATE TABLE IF NOT EXISTS books (key TEXT PRIMARY KEY, title TEXT, author TEXT, year TEXT, cover TEXT)",
 );
 
-export const shelves = [
-  { value: "Reading", heading: "Currently Reading" },
-  { value: "To Read", heading: "Want to Read" },
-  { value: "Read", heading: "Books I've Read" },
-];
-
+import { shelves } from "./shelves";
+export { shelves };
 if (
   !db
     .prepare("SELECT name FROM pragma_table_info('books') WHERE name='status'")

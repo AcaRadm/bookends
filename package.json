@@ -12,9 +12,12 @@
     "astro": "astro",
     "start": "node dist/server/entry.mjs",
     "test": "npm run build && node test-library.mjs",
-    "demo": "npm run build && node demo.mjs"
+    "demo": "npm run build && node demo.mjs",
+    "build:netlify": "BOOKENDS_DEMO=1 astro build",
+    "test:sessions": "LOCAL_SESSION_TEST=1 BOOKENDS_DEMO=1 astro build && node test-sessions.mjs"
   },
   "dependencies": {
+    "@astrojs/netlify": "^8.3.0",
     "@astrojs/node": "^11.2.2",
     "astro": "^7.5.2"
   },

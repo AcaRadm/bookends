@@ -4,7 +4,8 @@ import Layout from "../layouts/Layout.astro";
 export const prerender = false;
 
 import BookCard from "../components/BookCard.astro";
-import { library } from "../library";
+import { store } from "bookends-store";
+const { library } = await store(Astro.session);
 const saved = new Set(library().map((book) => book.key));
 type Book = {
   key: string;
